@@ -58,6 +58,8 @@ def train_model(games):
 
     print("Mean Absolute Error:", round(mean_absolute_error(y_test, predictions), 2))
 
+    evaluate_baselines(X_train, X_test, y_train, y_test, predictions)
+
     print("\nSample Predictions:")
     print(pd.DataFrame({
         "Actual Total": y_test.head(10),
@@ -68,6 +70,31 @@ def train_model(games):
     plot_predictions_over_time(test_dates, y_test, predictions)
 
     return model, X.columns
+
+
+def evaluate_baselines(X_train, X_test, y_train, y_test, predictions):
+    mean_predictions = [y_train.mean()] * len(y_test)
+    recent_total_predictions = (X_test["HOME_AVG_TOTAL"] + X_test["AWAY_AVG_TOTAL"]) / 2
+
+    features_only_model = LinearRegression()
+    features_only_model.fit(X_train[FEATURE_COLUMNS], y_train)
+    features_only_predictions = features_only_model.predict(X_test[FEATURE_COLUMNS])
+
+    print("\nBaseline Comparison (Test MAE):")
+    print(pd.DataFrame({
+        "Approach": [
+            "Always predict training average total",
+            "Average of both teams' last-5 game totals",
+            "Linear Regression (4 rolling features only)",
+            "Linear Regression (teams + 4 features)"
+        ],
+        "Test MAE": [
+            mean_absolute_error(y_test, mean_predictions),
+            mean_absolute_error(y_test, recent_total_predictions),
+            mean_absolute_error(y_test, features_only_predictions),
+            mean_absolute_error(y_test, predictions)
+        ]
+    }).round(2).to_string(index=False))
 
 
 def plot_predictions_over_time(dates, actual, predicted):
